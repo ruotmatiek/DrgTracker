@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🐉 DragonTracker - Weapon Detection System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #1a1a2e;
+            --secondary: #16213e;
+            --accent: #e94560;
+            --safe: #4ecdc4;
+            --warning: #ffd166;
+            --danger: #ef476f;
+            --text: #f1faee;
+            --card-bg: #0f3460;
+            --radar-line: rgba(255, 255, 255, 0.1);
+            --radar-sweep: rgba(233, 69, 96, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0;
+            margin-bottom: 30px;
+            border-bottom: 2px solid var(--accent);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: 2.5rem;
+            background: linear-gradient(45deg, var(--accent), var(--safe));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 15px rgba(233, 69, 96, 0.3);
+        }
+
+        .logo-icon {
+            font-size: 3rem;
+            color: var(--accent);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .system-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(15, 52, 96, 0.7);
+            padding: 10px 20px;
+            border-radius: 50px;
+            border: 2px solid var(--card-bg);
+        }
+
+        .status-indicator {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--danger);
+            transition: all 0.3s ease;
+        }
+
+        .status-indicator.active {
+            background: var(--safe);
+            box-shadow: 0 0 15px var(--safe);
+        }
+
+        .status-indicator.scanning {
+            background: var(--warning);
+            animation: scanning 1.5s infinite;
+            box-shadow: 0 0 15px var(--warning);
+        }
+
+        @keyframes scanning {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .status-text {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 600;
+            font-size: 1.2rem;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr 1fr;
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: rgba(15, 52, 96, 0.8);
+            border-radius: 20px;
+            padding: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+        }
+
+        .card-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: var(--safe);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 2px solid rgba(78, 205, 196, 0.3);
+            padding-bottom: 10px;
+        }
+
+        /* System Control Panel */
+        .control-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .power-control {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .power-btn {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #0d1930, #121f3d);
+            border: none;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            box-shadow: 8px 8px 16px rgba(0, 0, 0, 0.4),
+                        -8px -8px 16px rgba(255, 255, 255, 0.05);
+        }
+
+        .power-btn:active {
+            transform: scale(0.95);
+        }
+
+        .power-btn.on {
+            background: linear-gradient(145deg, #0f2b4d, #0d1930);
+            box-shadow: inset 8px 8px 16px rgba(0, 0, 0, 0.6),
+                        inset -8px -8px 16px rgba(255, 255, 255, 0.1);
+        }
+
+        .power-btn.on .power-icon {
+            color: var(--safe);
+            text-shadow: 0 0 20px var(--safe);
+        }
+
+        .power-icon {
+            font-size: 3rem;
+            color: var(--danger);
+            transition: all 0.3s ease;
+        }
+
+        .power-text {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-top: 10px;
+        }
+
+        .range-indicator {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .range-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: var(--safe);
+        }
+
+        .range-label {
+            font-size: 1rem;
+            opacity: 0.8;
+        }
+
+        .sensor-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .sensor-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .sensor-item.active {
+            background: rgba(78, 205, 196, 0.1);
+            border: 1px solid var(--safe);
+        }
+
+        .sensor-icon {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        /* Radar Display */
+        .radar-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .radar-display {
+            flex-grow: 1;
+            position: relative;
+            border-radius: 50%;
+            background: radial-gradient(circle, var(--primary) 0%, transparent 70%);
+            border: 2px solid var(--radar-line);
+            overflow: hidden;
+        }
+
+        .radar-grid {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+        }
+
+        .grid-line {
+            position: absolute;
+            background: var(--radar-line);
+        }
+
+        .grid-line.horizontal {
+            top: 50%;
+            left: 0;
+            width: 100%;
+            height: 1px;
+            transform: translateY(-50%);
+        }
+
+        .grid-line.vertical {
+            left: 50%;
+            top: 0;
+            height: 100%;
+            width: 1px;
+            transform: translateX(-50%);
+        }
+
+        .grid-circle {
+            position: absolute;
+            border: 1px solid var(--radar-line);
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .grid-circle:nth-child(3) { width: 66%; height: 66%; }
+        .grid-circle:nth-child(4) { width: 33%; height: 33%; }
+
+        .radar-sweep {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            clip-path: polygon(50% 50%, 50% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 0%, 50% 0%);
+            animation: sweep 4s linear infinite;
+            opacity: 0;
+        }
+
+        @keyframes sweep {
+            0% { transform: rotate(0deg); opacity: 0.7; }
+            100% { transform: rotate(360deg); opacity: 0.7; }
+        }
+
+        .sweep-gradient {
+            width: 100%;
+            height: 100%;
+            background: conic-gradient(transparent, var(--radar-sweep), transparent);
+        }
+
+        .threat-indicator {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--danger);
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 20px var(--danger);
+            animation: threatPulse 1.5s infinite;
+            display: none;
+        }
+
+        @keyframes threatPulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.3); }
+        }
+
+        .radar-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 20px;
+            height: 20px;
+            background: var(--safe);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 15px var(--safe);
+        }
+
+        .range-markers {
+            position: absolute;
+            bottom: 20px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-around;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            color: var(--safe);
+        }
+
+        .radar-info {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .info-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .info-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .info-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        /* Detection Log */
+        .detection-log {
+            max-height: 600px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .log-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .log-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .log-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: var(--text);
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .log-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .log-entries {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .log-entries::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .log-entries::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 4px;
+        }
+
+        .log-entries::-webkit-scrollbar-thumb {
+            background: var(--accent);
+            border-radius: 4px;
+        }
+
+        .log-entry {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border-left: 4px solid var(--safe);
+            transition: all 0.3s ease;
+        }
+
+        .log-entry.threat {
+            border-left-color: var(--danger);
+            background: rgba(239, 71, 111, 0.1);
+            animation: alertFlash 1s;
+        }
+
+        @keyframes alertFlash {
+            0%, 100% { background: rgba(239, 71, 111, 0.1); }
+            50% { background: rgba(239, 71, 111, 0.3); }
+        }
+
+        .log-time {
+            font-size: 0.9rem;
+            color: var(--safe);
+            margin-bottom: 5px;
+        }
+
+        .log-message {
+            font-weight: 500;
+            margin-bottom: 5px;
+        }
+
+        .log-details {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        .audio-alert {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--danger);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 5px 15px rgba(239, 71, 111, 0.5);
+            transform: translateX(150%);
+            transition: transform 0.5s ease;
+            z-index: 1000;
+        }
+
+        .audio-alert.active {
+            transform: translateX(0);
+        }
+
+        .alert-icon {
+            font-size: 1.5rem;
+            animation: alertPulse 0.5s infinite alternate;
+        }
+
+        @keyframes alertPulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.2); }
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            margin-top: 30px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 0.9rem;
+            opacity: 0.7;
+        }
+
+        .alert-light {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--danger);
+            box-shadow: 0 0 20px var(--danger);
+            animation: alertBlink 1s infinite;
+            display: none;
+        }
+
+        @keyframes alertBlink {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        .alert-light.active {
+            display: block;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            header {
+                flex-direction: column;
+                gap: 20px;
+                text-align: center;
+            }
+            
+            .logo h1 {
+                font-size: 2rem;
+            }
+            
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .sensor-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .radar-display {
+                min-height: 400px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <i class="fas fa-dragon logo-icon"></i>
+                <h1>DragonTracker</h1>
+            </div>
+            <div class="system-status">
+                <div class="status-indicator" id="statusIndicator"></div>
+                <div class="status-text" id="statusText">SYSTEM OFFLINE</div>
+            </div>
+        </header>
+
+        <div class="alert-light" id="alertLight"></div>
+
+        <div class="audio-alert" id="audioAlert">
+            <i class="fas fa-exclamation-triangle alert-icon"></i>
+            <div>WEAPON DETECTED! AUDIO ALERT ACTIVE</div>
+        </div>
+
+        <div class="main-content">
+            <!-- System Control Panel -->
+            <div class="card control-panel">
+                <h2 class="card-title">
+                    <i class="fas fa-sliders-h"></i>
+                    SYSTEM CONTROL
+                </h2>
+                
+                <div class="power-control">
+                    <button class="power-btn" id="powerBtn">
+                        <i class="fas fa-power-off power-icon"></i>
+                        <div class="power-text">OFF</div>
+                    </button>
+                    
+                    <div class="range-indicator">
+                        <div class="range-value" id="rangeValue">20m</div>
+                        <div class="range-label">DETECTION RANGE</div>
+                    </div>
+                </div>
+                
+                <div class="sensor-grid">
+                    <div class="sensor-item" id="radarSensor">
+                        <i class="fas fa-satellite-dish sensor-icon"></i>
+                        <div>Radar</div>
+                        <div class="sensor-status">Active</div>
+                    </div>
+                    <div class="sensor-item" id="cameraSensor">
+                        <i class="fas fa-video sensor-icon"></i>
+                        <div>Camera</div>
+                        <div class="sensor-status">Active</div>
+                    </div>
+                    <div class="sensor-item" id="thermalSensor">
+                        <i class="fas fa-thermometer-full sensor-icon"></i>
+                        <div>Thermal</div>
+                        <div class="sensor-status">Active</div>
+                    </div>
+                    <div class="sensor-item" id="audioSensor">
+                        <i class="fas fa-microphone sensor-icon"></i>
+                        <div>Audio</div>
+                        <div class="sensor-status">Active</div>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.1);">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                        <span>System Uptime:</span>
+                        <span id="uptimeCounter">00:00:00</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                        <span>Threats Detected:</span>
+                        <span id="threatCount">0</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>Last Scan:</span>
+                        <span id="lastScan">Never</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Radar Display -->
+            <div class="card radar-container">
+                <h2 class="card-title">
+                    <i class="fas fa-satellite"></i>
+                    RADAR DISPLAY
+                </h2>
+                
+                <div class="radar-display" id="radarDisplay">
+                    <!-- Radar grid lines -->
+                    <div class="radar-grid">
+                        <div class="grid-line horizontal"></div>
+                        <div class="grid-line vertical"></div>
+                        <div class="grid-circle"></div>
+                        <div class="grid-circle"></div>
+                        <div class="grid-circle"></div>
+                    </div>
+                    
+                    <!-- Radar sweep -->
+                    <div class="radar-sweep" id="radarSweep">
+                        <div class="sweep-gradient"></div>
+                    </div>
+                    
+                    <!-- Threat indicators will be added here -->
+                    <div class="threat-indicator" id="threat1" style="top: 30%; left: 40%;"></div>
+                    <div class="threat-indicator" id="threat2" style="top: 60%; left: 70%;"></div>
+                    <div class="threat-indicator" id="threat3" style="top: 75%; left: 30%;"></div>
+                    
+                    <!-- Center dot -->
+                    <div class="radar-center"></div>
+                    
+                    <!-- Range markers -->
+                    <div class="range-markers">
+                        <span>5m</span>
+                        <span>10m</span>
+                        <span>15m</span>
+                        <span>20m</span>
+                    </div>
+                </div>
+                
+                <div class="radar-info">
+                    <div class="info-item">
+                        <div class="info-value" id="activeThreats">0</div>
+                        <div class="info-label">ACTIVE THREATS</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-value" id="scanSpeed">3.0s</div>
+                        <div class="info-label">SCAN SPEED</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-value" id="confidenceLevel">98%</div>
+                        <div class="info-label">CONFIDENCE</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Detection Log -->
+            <div class="card detection-log">
+                <div class="log-header">
+                    <h2 class="card-title">
+                        <i class="fas fa-clipboard-list"></i>
+                        DETECTION LOG
+                    </h2>
+                    <div class="log-controls">
+                        <button class="log-btn" id="clearLogBtn">
+                            <i class="fas fa-trash"></i> Clear
+                        </button>
+                        <button class="log-btn" id="exportLogBtn">
+                            <i class="fas fa-download"></i> Export
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="log-entries" id="logEntries">
+                    <!-- Log entries will be added here dynamically -->
+                    <div class="log-entry">
+                        <div class="log-time">System Initialized: <span id="currentTime"></span></div>
+                        <div class="log-message">DragonTracker Weapon Detection System Ready</div>
+                        <div class="log-details">
+                            <span>Status: OFFLINE</span>
+                            <span>Version: 2.5.1</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>🐉 DragonTracker - Advanced Weapon Detection System | Range: 20 meters | Real-time Monitoring | v2.5.1</p>
+            <p style="margin-top: 10px; font-size: 0.8rem;">
+                <i class="fas fa-exclamation-triangle"></i> 
+                This is a demonstration system. For production use, implement proper security protocols.
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        // System Configuration
+        const CONFIG = {
+            detectionRadius: 20,
+            scanInterval: 3000,
+            alertDuration: 5000,
+            maxLogEntries: 20,
+            threatProbability: 0.2,
+            simulationMode: true
+        };
+
+        // System State
+        let systemActive = false;
+        let scanIntervalId = null;
+        let threatCount = 0;
+        let systemUptime = 0;
+        let uptimeIntervalId = null;
+        let audioContext = null;
+        let oscillator = null;
+        let alertTimeout = null;
+        let logEntries = [];
+
+        // DOM Elements
+        const powerBtn = document.getElementById('powerBtn');
+        const statusIndicator = document.getElementById('statusIndicator');
+        const statusText = document.getElementById('statusText');
+        const radarSweep = document.getElementById('radarSweep');
+        const alertLight = document.getElementById('alertLight');
+        const audioAlert = document.getElementById('audioAlert');
+        const logEntriesContainer = document.getElementById('logEntries');
+        const threatCountElement = document.getElementById('threatCount');
+        const activeThreatsElement = document.getElementById('activeThreats');
+        const uptimeCounterElement = document.getElementById('uptimeCounter');
+        const lastScanElement = document.getElementById('lastScan');
+        const clearLogBtn = document.getElementById('clearLogBtn');
+        const exportLogBtn = document.getElementById('exportLogBtn');
+        const rangeValueElement = document.getElementById('rangeValue');
+
+        // Threat indicators
+        const threatIndicators = [
+            document.getElementById('threat1'),
+            document.getElementById('threat2'),
+            document.getElementById('threat3')
+        ];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            updateCurrentTime();
+            setInterval(updateCurrentTime, 1000);
+            
+            // Add initial log entry
+            addLogEntry('System initialized and ready for activation', 'SYSTEM', false);
+            
+            // Event Listeners
+            powerBtn.addEventListener('click', toggleSystem);
+            clearLogBtn.addEventListener('click', clearLog);
+            exportLogBtn.addEventListener('click', exportLog);
+            
+            // Initialize audio context for alert sounds
+            initAudio();
+        });
+
+        // Update current time display
+        function updateCurrentTime() {
+            const now = new Date();
+            document.getElementById('currentTime').textContent = 
+                now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+        }
+
+        // Initialize Web Audio API
+        function initAudio() {
+            try {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            } catch (e) {
+                console.log('Web Audio API not supported:', e);
+            }
+        }
+
+        // Toggle system power
+        function toggleSystem() {
+            systemActive = !systemActive;
+            
+            if (systemActive) {
+                // Activate system
+                powerBtn.classList.add('on');
+                powerBtn.querySelector('.power-text').textContent = 'ON';
+                powerBtn.querySelector('.power-icon').style.color = '#4ecdc4';
+                
+                statusIndicator.className = 'status-indicator scanning';
+                statusText.textContent = 'SCANNING...';
+                statusText.style.color = '#ffd166';
+                
+                radarSweep.style.opacity = '0.7';
+                
+                // Start scanning
+                startScanning();
+                
+                // Start uptime counter
+                startUptimeCounter();
+                
+                addLogEntry('System activated. Scanning for threats within 20m radius.', 'SYSTEM', false);
+                
+                // Change sensor statuses
+                document.querySelectorAll('.sensor-item').forEach(sensor => {
+                    sensor.classList.add('active');
+                });
+                
+            } else {
+                // Deactivate system
+                powerBtn.classList.remove('on');
+                powerBtn.querySelector('.power-text').textContent = 'OFF';
+                powerBtn.querySelector('.power-icon').style.color = '#ef476f';
+                
+                statusIndicator.className = 'status-indicator';
+                statusText.textContent = 'SYSTEM OFFLINE';
+                statusText.style.color = '#f1faee';
+                
+                radarSweep.style.opacity = '0';
+                
+                // Stop scanning
+                stopScanning();
+                
+                // Stop uptime counter
+                stopUptimeCounter();
+                
+                addLogEntry('System deactivated. All sensors offline.', 'SYSTEM', false);
+                
+                // Clear threat indicators
+                threatIndicators.forEach(indicator => {
+                    indicator.style.display = 'none';
+                });
+                
+                // Update active threats display
+                activeThreatsElement.textContent = '0';
+                
+                // Change sensor statuses
+                document.querySelectorAll('.sensor-item').forEach(sensor => {
+                    sensor.classList.remove('active');
+                });
+                
+                // Stop any active alerts
+                stopAlert();
+            }
+        }
+
+        // Start the scanning process
+        function startScanning() {
+            // Initial scan
+            performScan();
+            
+            // Set up interval for continuous scanning
+            scanIntervalId = setInterval(performScan, CONFIG.scanInterval);
+        }
+
+        // Stop scanning
+        function stopScanning() {
+            if (scanIntervalId) {
+                clearInterval(scanIntervalId);
+                scanIntervalId = null;
+            }
+        }
+
+        // Perform a single scan
+        function performScan() {
+            if (!systemActive) return;
+            
+            const now = new Date();
+            lastScanElement.textContent = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+            
+            // Simulate threat detection (random for demo)
+            const threatDetected = Math.random() < CONFIG.threatProbability;
+            
+            if (threatDetected) {
+                // Threat detected
+                const distance = Math.floor(Math.random() * 20) + 1;
+                const threatType = Math.random() > 0.5 ? 'FIREARM' : 'BLADED_WEAPON';
+                const confidence = Math.floor(Math.random() * 15) + 85; // 85-99%
+                
+                threatCount++;
+                threatCountElement.textContent = threatCount;
+                
+                // Show random threat indicators
+                const visibleThreats = Math.floor(Math.random() * 3) + 1;
+                let activeThreatCount = 0;
+                
+                threatIndicators.forEach((indicator, index) => {
+                    if (index < visibleThreats) {
+                        indicator.style.display = 'block';
+                        activeThreatCount++;
+                        
+                        // Randomize position slightly for realism
+                        const top = parseInt(indicator.style.top) + (Math.random() * 10 - 5);
+                        const left = parseInt(indicator.style.left) + (Math.random() * 10 - 5);
+                        indicator.style.top = `${top}%`;
+                        indicator.style.left = `${left}%`;
+                    } else {
+                        indicator.style.display = 'none';
+                    }
+                });
+                
+                activeThreatsElement.textContent = activeThreatCount;
+                document.getElementById('confidenceLevel').textContent = `${confidence}%`;
+                
+                // Trigger alert
+                triggerAlert(distance, threatType, confidence);
+                
+                // Add to log
+                addLogEntry(`${threatType} detected at ${distance}m range`, 'THREAT', true, {distance, type: threatType, confidence});
+                
+            } else {
+                // No threat detected
+                threatIndicators.forEach(indicator => {
+                    indicator.style.display = 'none';
+                });
+                
+                activeThreatsElement.textContent = '0';
+                document.getElementById('confidenceLevel').textContent = '98%';
+                
+                // Randomly update scan speed for realism
+                const scanSpeed = (2.5 + Math.random() * 1).toFixed(1);
+                document.getElementById('scanSpeed').textContent = `${scanSpeed}s`;
+                
+                // Add to log occasionally
+                if (Math.random() < 0.3) {
+                    addLogEntry('Area scan complete. No threats detected.', 'SCAN', false);
+                }
+            }
+        }
+
+        // Trigger alert for threat detection
+        function triggerAlert(distance, type, confidence) {
+            // Visual alert
+            alertLight.classList.add('active');
+            
+            // Audio alert
+            audioAlert.classList.add('active');
+            
+            // Play alert sound
+            playAlertSound();
+            
+            // Auto-clear alert after duration
+            if (alertTimeout) clearTimeout(alertTimeout);
+            alertTimeout = setTimeout(() => {
+                stopAlert();
+            }, CONFIG.alertDuration);
+        }
+
+        // Stop alert
+        function stopAlert() {
+            alertLight.classList.remove('active');
+            audioAlert.classList.remove('active');
+            stopAlertSound();
+            
+            if (alertTimeout) {
+                clearTimeout(alertTimeout);
+                alertTimeout = null;
+            }
+        }
+
+        // Play alert sound using Web Audio API
+        function playAlertSound() {
+            if (!audioContext) return;
+            
+            try {
+                oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+                oscillator.frequency.setValueAtTime(1000, audioContext.currentTime + 0.1);
+                
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+                
+                oscillator.start();
+                oscillator.stop(audioContext.currentTime + 0.5);
+                
+            } catch (e) {
+                console.log('Audio error:', e);
+            }
+        }
+
+        // Stop alert sound
+        function stopAlertSound() {
+            if (oscillator) {
+                try {
+                    oscillator.stop();
+                } catch (e) {
+                    // Already stopped
+                }
+            }
+        }
+
+        // Add entry to log
+        function addLogEntry(message, type, isThreat = false, details = null) {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+            const dateString = now.toLocaleDateString();
+            
+            const logEntry = {
+                id: Date.now(),
+                timestamp: now,
+                timeString,
+                dateString,
+                message,
+                type,
+                isThreat,
+                details
+            };
+            
+            logEntries.unshift(logEntry);
+            
+            // Keep only the last N entries
+            if (logEntries.length > CONFIG.maxLogEntries) {
+                logEntries.pop();
+            }
+            
+            // Update UI
+            updateLogDisplay();
+        }
+
+        // Update log display
+        function updateLogDisplay() {
+            logEntriesContainer.innerHTML = '';
+            
+            logEntries.forEach(entry => {
+                const logElement = document.createElement('div');
+                logElement.className = `log-entry ${entry.isThreat ? 'threat' : ''}`;
+                
+                let detailsHtml = '';
+                if (entry.details) {
+                    detailsHtml = `
+                        <div class="log-details">
+                            <span>Distance: ${entry.details.distance}m</span>
+                            <span>Type: ${entry.details.type}</span>
+                            <span>Confidence: ${entry.details.confidence}%</span>
+                        </div>
+                    `;
+                } else {
+                    detailsHtml = `
+                        <div class="log-details">
+                            <span>Type: ${entry.type}</span>
+                            <span>Time: ${entry.timeString}</span>
+                        </div>
+                    `;
+                }
+                
+                logElement.innerHTML = `
+                    <div class="log-time">${entry.dateString} ${entry.timeString}</div>
+                    <div class="log-message">${entry.message}</div>
+                    ${detailsHtml}
+                `;
+                
+                logEntriesContainer.appendChild(logElement);
+            });
+        }
+
+        // Clear log
+        function clearLog() {
+            if (confirm('Clear all log entries?')) {
+                logEntries = [];
+                updateLogDisplay();
+                addLogEntry('Log cleared manually', 'SYSTEM', false);
+            }
+        }
+
+        // Export log
+        function exportLog() {
+            const logData = JSON.stringify(logEntries, null, 2);
+            const blob = new Blob([logData], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `dragontracker-log-${new Date().toISOString().slice(0,10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            addLogEntry('Log exported to JSON file', 'SYSTEM', false);
+        }
+
+        // Start uptime counter
+        function startUptimeCounter() {
+            systemUptime = 0;
+            updateUptimeDisplay();
+            
+            uptimeIntervalId = setInterval(() => {
+                systemUptime++;
+                updateUptimeDisplay();
+            }, 1000);
+        }
+
+        // Stop uptime counter
+        function stopUptimeCounter() {
+            if (uptimeIntervalId) {
+                clearInterval(uptimeIntervalId);
+                uptimeIntervalId = null;
+            }
+        }
+
+        // Update uptime display
+        function updateUptimeDisplay() {
+            const hours = Math.floor(systemUptime / 3600);
+            const minutes = Math.floor((systemUptime % 3600) / 60);
+            const seconds = systemUptime % 60;
+            
+            uptimeCounterElement.textContent = 
+                `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        // Simulate Firebase integration (for demo purposes)
+        function simulateFirebaseIntegration(threatData) {
+            // In a real implementation, this would connect to Firebase
+            console.log('Saving to Firebase:', threatData);
+            
+            // Simulate network delay
+            setTimeout(() => {
+                console.log('Firebase: Threat data saved successfully');
+            }, 500);
+        }
+
+        // Simulate API integration with weapon detection service
+        async function simulateAPIRequest(sensorData) {
+            // In a real implementation, this would call an actual API
+            return new Promise(resolve => {
+                setTimeout(() => {
+                    const detected = Math.random() < CONFIG.threatProbability;
+                    resolve({
+                        success: true,
+                        threatDetected: detected,
+                        distance: detected ? Math.floor(Math.random() * 20) + 1 : null,
+                        confidence: detected ? Math.floor(Math.random() * 15) + 85 : 0,
+                        weaponType: detected ? (Math.random() > 0.5 ? 'FIREARM' : 'BLADED_WEAPON') : null
+                    });
+                }, 800);
+            });
+        }
+    </script>
+</body>
+</html>
